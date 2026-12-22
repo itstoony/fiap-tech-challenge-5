@@ -10,3 +10,16 @@ CREATE TABLE videos (
 );
 
 CREATE INDEX idx_videos_usuario_id ON videos(usuario_id);
+
+CREATE TABLE outbox (
+    id BIGSERIAL PRIMARY KEY,
+    video_id VARCHAR(36) NOT NULL,
+    evento VARCHAR(50) NOT NULL,
+    payload JSONB NOT NULL,
+    publicado BOOLEAN DEFAULT FALSE,
+    data_criacao TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    data_publicacao TIMESTAMP
+);
+
+CREATE INDEX idx_outbox_publicado ON outbox(publicado);
+CREATE INDEX idx_outbox_video_id ON outbox(video_id);
