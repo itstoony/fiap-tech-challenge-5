@@ -1,0 +1,27 @@
+services:
+  auth-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: auth
+      POSTGRES_USER: ${DB_USER:?defina no .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina no .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d auth"]
+      interval: 5s
+      retries: 10
+  auth-service:
+    build: ./auth-service
+    environment:
+      DB_URL: jdbc:postgresql://auth-db:5432/auth
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?defina no .env}
+    ports:
+      - "8081:8081"
+    depends_on:
+      auth-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      retries: 10
