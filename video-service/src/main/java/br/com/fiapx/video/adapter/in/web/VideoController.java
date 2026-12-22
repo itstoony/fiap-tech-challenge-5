@@ -4,10 +4,14 @@ import br.com.fiapx.video.application.UploadVideoUseCase;
 import br.com.fiapx.video.application.ListarVideosUseCase;
 import br.com.fiapx.video.application.ConsultarVideoUseCase;
 import br.com.fiapx.video.domain.Video;
+import br.com.fiapx.video.domain.Status;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -69,5 +73,32 @@ public class VideoController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return ResponseEntity.ok(new VideoResponse(video));
+    }
+
+    @GetMapping("/{id}/download")
+    public ResponseEntity<Resource> download(
+        @PathVariable String id,
+        @RequestHeader("X-Usuario-Id") String usuarioId
+    ) throws Exception {
+        Video video = consultarVideoUseCase.executar(id);
+
+        if (!video.getUsuarioId().equals(usuarioId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        if (video.getStatus() != Status.CONCLUIDO) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+
+        Path caminhoZip = Paths.get(pastaUpload, id, id + ".zip");
+        if (!Files.exists(caminhoZip)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        Resource resource = new FileSystemResource(caminhoZip);
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + id + ".zip\"")
+            .header(HttpHeaders.CONTENT_TYPE, "application/zip")
+            .body(resource);
     }
 }

@@ -66,4 +66,31 @@ class VideoControllerTest {
 
         assertEquals(403, resultado.getStatusCode().value());
     }
+
+    @Test
+    void deveRetornarNotFoundSeZipNaoExiste() throws Exception {
+        String usuarioId = "user123";
+        String videoId = "id1";
+        Video video = new Video(videoId, usuarioId, "video.mp4", "/path");
+        video.marcarConcluido();
+
+        when(consultarVideoUseCase.executar(videoId)).thenReturn(video);
+
+        var resultado = controller.download(videoId, usuarioId);
+
+        assertEquals(404, resultado.getStatusCode().value());
+    }
+
+    @Test
+    void deveRetornarBadRequestSeVideoPendente() throws Exception {
+        String usuarioId = "user123";
+        String videoId = "id2";
+        Video video = new Video(videoId, usuarioId, "video.mp4", "/path");
+
+        when(consultarVideoUseCase.executar(videoId)).thenReturn(video);
+
+        var resultado = controller.download(videoId, usuarioId);
+
+        assertEquals(400, resultado.getStatusCode().value());
+    }
 }
