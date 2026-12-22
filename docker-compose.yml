@@ -75,6 +75,26 @@ services:
       interval: 10s
       retries: 10
 
+  processor-service:
+    build: ./processor-service
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      UPLOAD_DIR: /uploads
+    ports:
+      - "8083:8083"
+    volumes:
+      - uploads:/uploads
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      retries: 10
+
   redis:
     image: redis:7-alpine
     ports:
